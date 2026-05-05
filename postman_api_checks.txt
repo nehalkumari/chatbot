@@ -1,0 +1,284 @@
+===============================================================
+        CAREER CHATBOT API — POSTMAN COLLECTION GUIDE
+===============================================================
+
+BASE URL: http://localhost:8000
+
+===============================================================
+STEP 1 — START THE SERVER (BEFORE TESTING)
+===============================================================
+
+1. Open PowerShell / Command Prompt
+2. Navigate to the backend folder:
+   cd E:\haronexxx\BOT_1\backend
+
+3. Install dependencies (first time only):
+   pip install -r requirements.txt
+
+4. Start the server:
+   uvicorn main:app --reload --host 0.0.0.0 --port 8000
+
+5. Wait until you see:
+   [startup] Building RAG index from: ../dataset/udemy_courses.csv
+   [startup] RAG index ready.
+   Uvicorn running on http://0.0.0.0:8000
+
+6. Open your browser and verify:
+   http://localhost:8000/health
+   You should see: {"status": "ok", "version": "1.0.0"}
+
+7. Swagger UI is available at:
+   http://localhost:8000/docs
+
+===============================================================
+API ENDPOINT 1 — HEALTH CHECK
+===============================================================
+
+Method:  GET
+URL:     http://localhost:8000/health
+Headers: (none required)
+Auth:    None
+
+Expected Response (200 OK):
+{
+  "status": "ok",
+  "version": "1.0.0"
+}
+
+Purpose: Verify the server is running and RAG index is loaded.
+
+===============================================================
+API ENDPOINT 2 — CREATE NEW SESSION
+===============================================================
+
+Method:  POST
+URL:     http://localhost:8000/chat/new
+Headers: Content-Type: application/json
+Body:    (none — empty body)
+
+Expected Response (200 OK):
+{
+  "session_id": "<generated-uuid-string>"
+}
+
+Instructions:
+- Send this request FIRST before any /chat request.
+- Copy the returned session_id value — you will need it for the next endpoint.
+
+===============================================================
+API ENDPOINT 3 — SEND CHAT MESSAGE
+===============================================================
+
+Method:  POST
+URL:     http://localhost:8000/chat
+Headers: Content-Type: application/json
+
+Body (raw JSON):
+{
+  "session_id": "<paste-your-session-id-here>",
+  "message": "I want to learn Python programming",
+  "messages": []
+}
+
+Note for the "messages" field:
+- "messages" is optional. Pass [] for first message.
+- For follow-up messages, include the full conversation history:
+  "messages": [
+    {"role": "user", "content": "I want to learn Python"},
+    {"role": "assistant", "content": "Great choice! Here are some courses..."}
+  ]
+
+Example Test Messages to Try:
+---------------------------------------------------------------
+Test A — Skill-based query:
+{
+  "session_id": "<your-session-id>",
+  "message": "I want to learn Python programming",
+  "messages": []
+}
+
+Test B — Career advice:
+{
+  "session_id": "<your-session-id>",
+  "message": "How do I become a data scientist?",
+  "messages": []
+}
+
+Test C — Web development:
+{
+  "session_id": "<your-session-id>",
+  "message": "Recommend courses for web development",
+  "messages": []
+}
+
+Test D — Follow-up message:
+{
+  "session_id": "<your-session-id>",
+  "message": "What about beginner level courses?",
+  "messages": [
+    {"role": "user", "content": "I want to learn Python programming"},
+    {"role": "assistant", "content": "Here are some Python courses for you..."}
+  ]
+}
+---------------------------------------------------------------
+
+Expected Response (200 OK):
+{
+  "session_id": "<your-session-id>",
+  "reply": "<chatbot response text>",
+  "intent": "<detected-intent>",
+  "courses": [
+    {
+      "title": "Complete Python Bootcamp",
+      "subject": "Python",
+      "level": "All Levels",
+      "price": 9.99,
+      "subscribers": 450000,
+      "url": "https://www.udemy.com/course/..."
+    }
+  ],
+  "suggestions": ["Try machine learning", "Explore Django"],
+  "profile": {
+    "skills": ["Python"],
+    "level": "Beginner"
+  }
+}
+
+===============================================================
+API ENDPOINT 4 — SEARCH COURSES
+===============================================================
+
+Method:  GET
+URL:     http://localhost:8000/courses?query=python+machine+learning&limit=5
+Headers: (none required)
+
+Query Parameters:
+- query  (required): Search keywords, e.g. "python machine learning"
+- limit  (optional): Number of results (1-50, default: 10)
+
+Example Test Queries:
+---------------------------------------------------------------
+Test A:
+GET http://localhost:8000/courses?query=python&limit=5
+
+Test B:
+GET http://localhost:8000/courses?query=web+development+javascript&limit=10
+
+Test C:
+GET http://localhost:8000/courses?query=data+science+machine+learning&limit=3
+---------------------------------------------------------------
+
+Expected Response (200 OK):
+{
+  "query": "python machine learning",
+  "results": [
+    {
+      "title": "Python for Data Science",
+      "subject": "Python",
+      "level": "Intermediate",
+      "price": 12.99,
+      "subscribers": 200000,
+      "url": "https://www.udemy.com/course/..."
+    }
+  ]
+}
+
+===============================================================
+API ENDPOINT 5 — DELETE SESSION
+===============================================================
+
+Method:  DELETE
+URL:     http://localhost:8000/chat/<your-session-id>
+Headers: (none required)
+
+Example:
+DELETE http://localhost:8000/chat/abc123-def456-ghi789
+
+Expected Response (200 OK):
+{
+  "status": "cleared",
+  "session_id": "<your-session-id>"
+}
+
+===============================================================
+ERROR RESPONSES TO EXPECT
+===============================================================
+
+422 — Message Empty (POST /chat with empty message):
+{
+  "detail": "Message cannot be empty."
+}
+
+422 — Query Empty (GET /courses with empty query):
+{
+  "detail": "Query cannot be empty."
+}
+
+503 — RAG Index Not Ready (if server still starting up):
+{
+  "detail": "Course index not ready yet."
+}
+
+===============================================================
+POSTMAN IMPORT — QUICK STEPS
+===============================================================
+
+1. Open Postman
+2. Click "New" > "HTTP Request"
+3. For each endpoint above:
+   a. Select Method (GET / POST / DELETE)
+   b. Paste the URL
+   c. For POST requests:
+      - Go to "Body" tab
+      - Select "raw" > "JSON"
+      - Paste the JSON body
+   d. Click "Send"
+4. Save each request in a Collection named "Career Chatbot API"
+
+===============================================================
+COMPLETE TEST WORKFLOW (RECOMMENDED ORDER)
+===============================================================
+
+Step 1: GET  /health
+      -> Confirm server is running
+
+Step 2: POST /chat/new
+      -> Copy the session_id from response
+
+Step 3: POST /chat  (use session_id from Step 2)
+      -> Test with: "I want to learn Python"
+      -> Verify reply, courses, and suggestions in response
+
+Step 4: POST /chat  (same session_id, with messages history)
+      -> Test with: "What about beginner courses?"
+      -> Include previous conversation in "messages" array
+
+Step 5: GET  /courses?query=python&limit=5
+      -> Verify course results match the query
+
+Step 6: DELETE /chat/<session_id>
+      -> Verify session is cleared
+
+===============================================================
+SWAGGER / REDOC DOCS (ALTERNATIVE TO POSTMAN)
+===============================================================
+
+Interactive API documentation is built-in:
+
+Swagger UI: http://localhost:8000/docs
+ReDoc:      http://localhost:8000/redoc
+
+You can test all endpoints directly from Swagger UI without Postman.
+
+===============================================================
+NOTES
+===============================================================
+
+- The server runs on port 8000 by default
+- CORS allows http://localhost:3000 (Next.js frontend)
+- LLM is disabled by default (USE_LLM=false) — uses rule-based fallback
+- RAG index loads from dataset/udemy_courses.csv at startup
+- Session IDs are UUIDs generated by the /chat/new endpoint
+- Each session maintains its own conversation memory
+
+===============================================================
